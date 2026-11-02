@@ -1,0 +1,21 @@
+# Pliki kompilacji
+/bin/
+/target/
+*.class
+
+# Lokalne ustawienia Eclipse
+/.classpath
+/.settings/
+*.launch
+
+# Inne ustawienia IDE
+/.idea/
+
+# Dane lokalne i poufne
+.env
+.env.*
+*.db
+*.log
+
+# Pliki tymczasowe
+*.tmp

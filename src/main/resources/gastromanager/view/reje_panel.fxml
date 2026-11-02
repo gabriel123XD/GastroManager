@@ -1,0 +1,56 @@
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.VBox?>
+
+
+<VBox xmlns:fx="http://javafx.com/fxml"
+      fx:controller="main.java.gastromanager.controller.RegisterController"
+      alignment="CENTER"
+      spacing="15"
+      prefWidth="900"
+      prefHeight="650">
+
+
+    <padding>
+        <Insets top="30" bottom="30"
+                left="30" right="30"/>
+    </padding>
+
+    <Label text="GastroManager"
+           style="-fx-font-size: 30px;
+                  -fx-font-weight: bold;"/>
+
+    <Label text="Rejestracja pracownika"/>
+
+    <TextField fx:id="poleImie"
+               promptText="Imię"
+               maxWidth="300"/>
+
+    <TextField fx:id="poleNazwisko"
+               promptText="Nazwisko"
+               maxWidth="300"/>
+
+    <TextField fx:id="poleMail"
+               promptText="Adres e-mail"
+               maxWidth="300"/>
+
+    <PasswordField fx:id="poleHaslo"
+                   promptText="Hasło"
+                   maxWidth="300"/>
+
+    <PasswordField fx:id="polePowtorzHaslo"
+                   promptText="Powtórz hasło"
+                   maxWidth="300"/>
+
+    
+	<Button text="Zarejestruj się"
+	        onAction="#handleRejestracja"
+	        prefWidth="300"/>
+
+
+	<Button text="Wróć do logowania"
+	        onAction="#handleWroc"
+	        prefWidth="300"/>
+
+
+</VBox>
