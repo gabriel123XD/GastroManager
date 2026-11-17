@@ -7,6 +7,11 @@ import javafx.event.ActionEvent;
 import javafx.concurrent.Task;
 import main.java.gastromanager.model.Employee;
 import main.java.gastromanager.service.AuthService;
+import java.io.IOException;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
 
 public class LoginController {
 
@@ -20,12 +25,11 @@ public class LoginController {
 @FXML
 private void handleLogin(ActionEvent event) {
 
-    // 1. Pobieramy dane z formularza
+    
     String email = userText.getText().trim();
     String haslo = passText.getText();
 
-    // 2. Sprawdzamy puste pola
-    if (email.isEmpty() || haslo.isEmpty()) {
+     if (email.isEmpty() || haslo.isEmpty()) {
         pokazAlertBlad("Błąd logowania",
                 "Pola e-mail i hasło nie mogą być puste!");
         return;
@@ -67,26 +71,86 @@ private void handleLogin(ActionEvent event) {
             return;
         }
 
-        // Poprawne dane logowania
-        pokazAlert("Logowanie poprawne",
-                "Witaj, " + pracownik.getImie()
-                + " " + pracownik.getNazwisko()
-                + "\nTwoja rola: " + pracownik.getRola());
 
-        // Tutaj później otworzymy panel
-        // odpowiedni dla roli pracownika
+	switch (pracownik.getRola()) {
+	
+		//administrator ładowanie panelu
+	    case ADMIN -> {
+	        try {
+	            FXMLLoader loader = new FXMLLoader(
+	                getClass().getResource(
+	                    "/main/resources/gastromanager/view/admin_panel.fxml"
+	                )
+	            );
+	
+	            Parent root = loader.load();
+	
+	            AdminController controller = loader.getController();
+	            controller.ustawAdministratora(pracownik.getImie());
+	
+
+				Stage stage = (Stage) userText.getScene().getWindow();
+				
+				stage.setScene(new Scene(root));
+				stage.setTitle("GastroManager - Panel administratora");
+				stage.setMaximized(true);
+				stage.show();	
+	        } catch (IOException f) {
+	            f.printStackTrace();
+	            pokazAlertBlad(
+	                "Błąd", "Nie udało się otworzyć panelu administratora!"
+	            );
+	        }
+	    }
+	    
+
+		case CUSTOMER -> {
+		    try {
+		        FXMLLoader loader = new FXMLLoader(
+		            getClass().getResource(
+		                "/main/resources/gastromanager/view/customer_panel.fxml"
+		            )
+		        );
+		
+		        Parent root = loader.load();
+		
+		        Stage stage = (Stage) userText.getScene().getWindow();
+		
+		        stage.setScene(new Scene(root));
+		        stage.setTitle("GastroManager - Panel klienta");
+		        stage.setMaximized(true);
+		        stage.show();
+		
+		    } catch (IOException ee) {
+		        ee.printStackTrace();
+		
+		        pokazAlertBlad(
+		            "Błąd",
+		            "Nie udało się otworzyć panelu klienta!"
+		        );
+		    }
+		}
+
+	
+	    default -> {
+	        pokazAlert(
+	            "Logowanie poprawne",
+	            "Witaj, " + pracownik.getImie()
+	            + " " + pracownik.getNazwisko()
+	            + "\nTwoja rola: " + pracownik.getRola()
+	        );
+	    }
+	}
+      
     });
 
-    // 7. Obsługa błędów połączenia z bazą
     loginTask.setOnFailed(e -> {
 
         loginTask.getException().printStackTrace();
 
-        pokazAlertBlad("Błąd systemu",
-                "Nie udało się połączyć z bazą danych!");
+        pokazAlertBlad("Błąd systemu", "Nie udało się połączyć z bazą danych!");
     });
 
-    // 8. Uruchamiamy zadanie
     Thread thread = new Thread(loginTask);
     thread.setDaemon(true);
     thread.start();
@@ -102,7 +166,7 @@ private void handleLogin(ActionEvent event) {
 	
 	}
 
-    // Wyświetlanie komunikatów informacyjnych
+  
     private void pokazAlert(String tytul, String tresc) {
 
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -112,7 +176,7 @@ private void handleLogin(ActionEvent event) {
         alert.showAndWait();
     }
 
-    // Wyświetlanie błędów
+
     private void pokazAlertBlad(String tytul, String tresc) {
 
         Alert alert = new Alert(Alert.AlertType.ERROR);

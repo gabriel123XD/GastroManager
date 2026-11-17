@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.Region?>
+
+<BorderPane
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:id="adminRoot"
+    fx:controller="main.java.gastromanager.controller.AdminController"
+    style="-fx-background-color: #F4F6FA; -fx-font-family: 'Segoe UI';">
+
+    <!-- LEWE MENU -->
+    <left>
+        <VBox prefWidth="230"
+              spacing="22"
+              style="-fx-background-color: #1E293B; -fx-padding: 28;">
+
+            <Label text="GastroManager"
+                   style="-fx-text-fill: white;
+                          -fx-font-size: 21px;
+                          -fx-font-weight: bold;"/>
+
+            <Label text="PANEL ADMINISTRATORA"
+                   style="-fx-text-fill: #94A3B8;
+                          -fx-font-size: 11px;"/>
+
+            <Region prefHeight="20"/>
+            <Label text="Pulpit główny"
+                   onMouseClicked="#pokazPulpit"
+                   style="-fx-text-fill: #FBBF24;
+                          -fx-font-size: 15px;
+                          -fx-font-weight: bold;
+                          -fx-cursor: hand;"/>
+
+            <Label text="Użytkownicy"
+                   onMouseClicked="#pokazUzytkownikow"
+                   style="-fx-text-fill: white;
+                          -fx-font-size: 15px;
+                          -fx-cursor: hand;"/>
+
+            <Label text="Role i uprawnienia"
+                   onMouseClicked="#pokazRole"
+                   style="-fx-text-fill: white;
+                          -fx-font-size: 15px;
+                          -fx-cursor: hand;"/>
+
+            <Label text="Ustawienia systemu"
+                   onMouseClicked="#pokazUstawienia"
+                   style="-fx-text-fill: white;
+                          -fx-font-size: 15px;
+                          -fx-cursor: hand;"/>
+
+            <Region VBox.vgrow="ALWAYS"/>
+
+            <Button text="Wyloguj"
+                    onAction="#wyloguj"
+                    maxWidth="Infinity"
+                    style="-fx-background-color: #DC2626;
+                           -fx-text-fill: white;
+                           -fx-background-radius: 8;
+                           -fx-padding: 12;
+                           -fx-font-size: 14px;
+                           -fx-cursor: hand;"/>
+        </VBox>
+    </left>
+
+    <center>
+        <VBox fx:id="homePanel"
+              spacing="28"
+              style="-fx-padding: 40;">
+
+            <HBox alignment="CENTER_LEFT" spacing="15">
+                <VBox spacing="8">
+                    <Label text="Panel administratora"
+                           style="-fx-font-size: 28px;
+                                  -fx-font-weight: bold;
+                                  -fx-text-fill: #1E293B;"/>
+                    <Label fx:id="welcomeLabel"
+                           text="Witaj, administratorze!"
+                           style="-fx-font-size: 15px;
+                                  -fx-text-fill: #64748B;"/>
+                </VBox>
+
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label text="ADMIN"
+                       style="-fx-background-color: #FEF3C7;
+                              -fx-background-radius: 20;
+                              -fx-padding: 10 18;
+                              -fx-text-fill: #92400E;
+                              -fx-font-weight: bold;"/>
+            </HBox>
+            <VBox spacing="12"
+                  style="-fx-background-color: #334155;
+                         -fx-background-radius: 15;
+                         -fx-padding: 28;">
+
+                <Label text="Witaj w GastroManager!"
+                       style="-fx-text-fill: white;
+                              -fx-font-size: 24px;
+                              -fx-font-weight: bold;"/>
+
+                <Label
+                    text="Zarządzaj kontami użytkowników oraz ustawieniami restauracji."
+                    wrapText="true"
+                    style="-fx-text-fill: #CBD5E1;
+                           -fx-font-size: 14px;"/>
+
+            </VBox>
+
+            <Label text="Zarządzanie systemem"
+                   style="-fx-font-size: 21px;
+                          -fx-font-weight: bold;
+                          -fx-text-fill: #1E293B;"/>
+
+         
+            <HBox spacing="18">
+                <VBox spacing="15"
+                      HBox.hgrow="ALWAYS"
+                      maxWidth="Infinity"
+                      prefHeight="175"
+                      style="-fx-background-color: white;
+                             -fx-background-radius: 12;
+                             -fx-padding: 25;
+                             -fx-border-color: #E2E8F0;
+                             -fx-border-radius: 12;">
+
+                    <Label text="Użytkownicy"
+                           style="-fx-font-size: 19px;
+                                  -fx-font-weight: bold;"/>
+
+                    <Label text="Przeglądanie i zarządzanie kontami."
+                           wrapText="true"
+                           style="-fx-text-fill: #64748B;"/>
+
+                    <Label text="W przygotowaniu"
+                           style="-fx-text-fill: #D97706;"/>
+                </VBox>
+                <VBox spacing="15"
+                      HBox.hgrow="ALWAYS"
+                      maxWidth="Infinity"
+                      prefHeight="175"
+                      style="-fx-background-color: white;
+                             -fx-background-radius: 12;
+                             -fx-padding: 25;
+                             -fx-border-color: #E2E8F0;
+                             -fx-border-radius: 12;">
+
+                    <Label text="Role i uprawnienia"
+                           style="-fx-font-size: 19px;
+                                  -fx-font-weight: bold;"/>
+
+                    <Label text="Nadawanie uprawnień pracownikom."
+                           wrapText="true"
+                           style="-fx-text-fill: #64748B;"/>
+
+                    <Label text="W przygotowaniu"
+                           style="-fx-text-fill: #D97706;"/>
+
+                </VBox>
+
+                
+                <VBox spacing="15"
+                      HBox.hgrow="ALWAYS"
+                      maxWidth="Infinity"
+                      prefHeight="175"
+                      style="-fx-background-color: white;
+                             -fx-background-radius: 12;
+                             -fx-padding: 25;
+                             -fx-border-color: #E2E8F0;
+                             -fx-border-radius: 12;">
+
+                    <Label text="Ustawienia"
+                           style="-fx-font-size: 19px;
+                                  -fx-font-weight: bold;"/>
+
+                    <Label text="Konfiguracja systemu restauracji."
+                           wrapText="true"
+                           style="-fx-text-fill: #64748B;"/>
+
+                    <Label text="W przygotowaniu"
+                           style="-fx-text-fill: #D97706;"/>
+
+                </VBox>
+
+            </HBox>
+
+        </VBox>
+    </center>
+
+</BorderPane>
