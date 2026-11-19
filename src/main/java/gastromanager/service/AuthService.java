@@ -80,7 +80,7 @@ public String zarejestrujPracownika(
 
     String hashHasla = PasswordUtils.hashPassword(haslo);
 
-    EmployeeRole rola = EmployeeRole.WAITER;
+    EmployeeRole rola = EmployeeRole.CUSTOMER;
 
     repository.dodajPracownika(
             imie,
