@@ -1,0 +1,599 @@
+
+package main.java.gastromanager.controller;
+
+import java.io.IOException;
+
+import java.util.List;
+import javafx.scene.control.TextInputDialog;
+import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.concurrent.Task;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.layout.Priority;
+import main.java.gastromanager.repository.EmployeeRepository;
+import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Label;
+import javafx.scene.layout.BorderPane;
+import java.math.BigDecimal;
+import java.util.Optional;
+import javafx.event.ActionEvent;
+import javafx.geometry.Insets;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import java.util.Optional;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ChoiceDialog;
+import main.java.gastromanager.enums.EmployeeRole;
+import main.java.gastromanager.repository.MenuRepository;
+import javafx.scene.control.ChoiceDialog;
+public class AdminController {
+
+    @FXML
+    private BorderPane adminRoot;
+
+    @FXML
+    private VBox homePanel;
+
+    @FXML
+    private Label welcomeLabel;
+
+    public void ustawAdministratora(String imie) {
+        welcomeLabel.setText("Witaj, " + imie + "!");
+    }
+
+    @FXML
+    private void pokazPulpit() {
+        adminRoot.setCenter(homePanel);
+    }
+
+
+	@FXML
+	private void pokazUzytkownikow() {
+	
+	    VBox panel = stworzWidok(
+	        "Użytkownicy", "Lista wszystkich kont zapisanych w bazie Oracle"
+	    );
+	
+	    TableView<String[]> tabela = new TableView<>();
+	
+	    String[] nazwyKolumn = {
+	        "ID", "Imię", "Nazwisko", "E-mail", "Rola"
+	    };
+	
+	    for (int i = 0; i < nazwyKolumn.length; i++) {
+	
+	        final int numerKolumny = i;
+	        TableColumn<String[], String> kolumna =  new TableColumn<>(nazwyKolumn[i]);
+	
+	        kolumna.setCellValueFactory(dane ->
+	            new ReadOnlyStringWrapper(
+	                dane.getValue()[numerKolumny]
+	            )
+	        );
+	        tabela.getColumns().add(kolumna);
+	    }
+	
+	    tabela.setColumnResizePolicy(
+	        TableView.CONSTRAINED_RESIZE_POLICY
+	    );
+	
+	    tabela.setPlaceholder(
+	        new Label("Wczytywanie użytkowników...")
+	    );
+	
+	    VBox.setVgrow(tabela, Priority.ALWAYS);
+	    
+
+		Button zmienRole = new Button("Zmień rolę");
+		
+		zmienRole.setStyle(
+		    "-fx-background-color: #334155;" +
+		    "-fx-text-fill: white;" +
+		    "-fx-padding: 10 20;" +
+		    "-fx-cursor: hand;"
+		);
+		
+		zmienRole.setOnAction(e -> zmienRoleUzytkownika(tabela));
+		
+		panel.getChildren().addAll(zmienRole, tabela);
+		adminRoot.setCenter(panel);
+
+	    Task<List<String[]>> zadanie = new Task<>() {
+	        @Override
+	        protected List<String[]> call() throws Exception {
+	            EmployeeRepository repository =
+	                    new EmployeeRepository();
+	
+	            return repository.pobierzListeUzytkownikow();
+	        }
+	    };
+	
+	    zadanie.setOnSucceeded(e -> {
+	
+	        tabela.getItems().setAll(zadanie.getValue());
+	
+	        tabela.setPlaceholder(
+	            new Label("Brak użytkowników w bazie.")
+	        );
+	    });
+	
+	    zadanie.setOnFailed(e -> {
+	
+	        zadanie.getException().printStackTrace();
+	
+	        tabela.setPlaceholder(
+	            new Label("Błąd pobierania użytkowników.")
+	        );
+	
+	        Alert alert = new Alert(Alert.AlertType.ERROR);
+	        alert.setTitle("Błąd bazy danych");
+	        alert.setHeaderText(null);
+	        alert.setContentText(
+	            "Nie udało się pobrać listy użytkowników."
+	        );
+	        alert.showAndWait();
+	    });
+	
+	    Thread thread = new Thread(zadanie);
+	    thread.setDaemon(true);
+	    thread.start();
+	}
+
+
+    // Panel ról
+    @FXML
+    private void pokazRole() {
+        adminRoot.setCenter(stworzWidok(
+            "Role i uprawnienia",
+            "Tutaj administrator będzie zmieniał role użytkowników."
+        ));
+    }
+
+    // Panel ustawień
+    @FXML
+    private void pokazUstawienia() {
+        adminRoot.setCenter(stworzWidok(
+            "Ustawienia systemu",
+            "Tutaj dodamy konfigurację aplikacji."
+        ));
+    }
+
+    private VBox stworzWidok(String tytul, String opis) {
+
+        VBox panel = new VBox(18);
+
+        panel.setStyle(
+            "-fx-background-color: #F4F6FA;" +
+            "-fx-padding: 40;"
+        );
+
+        Label naglowek = new Label(tytul);
+        naglowek.setStyle(
+            "-fx-font-size: 28px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-text-fill: #1E293B;"
+        );
+
+        Label informacja = new Label(opis);
+        informacja.setStyle(
+            "-fx-font-size: 15px;" +
+            "-fx-text-fill: #64748B;"
+        );
+
+        panel.getChildren().addAll(naglowek, informacja);
+
+        return panel;
+    }
+
+    // Wylogowanie
+    @FXML
+    private void wyloguj() {
+
+        try {
+            FXMLLoader loader = new FXMLLoader(
+                getClass().getResource(
+                    "/main/resources/gastromanager/view/login_panel.fxml"
+                )
+            );
+
+            Parent root = loader.load();
+
+            Stage stage = (Stage) adminRoot.getScene().getWindow();
+
+            stage.setScene(new Scene(root));
+            stage.setTitle("GastroManager - Logowanie");
+            stage.show();
+
+        } catch (IOException e) {
+
+            e.printStackTrace();
+
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle("Błąd");
+            alert.setHeaderText(null);
+            alert.setContentText(
+                "Nie udało się wrócić do ekranu logowania."
+            );
+            alert.showAndWait();
+        }
+    }
+    
+
+    private void zmienRoleUzytkownika(TableView<String[]> tabela) {
+	
+	    String[] uzytkownik =
+	            tabela.getSelectionModel().getSelectedItem();
+	    if (uzytkownik == null) {
+	        new Alert(
+	            Alert.AlertType.WARNING,
+	            "Najpierw wybierz użytkownika z tabeli!"
+	        ).showAndWait();
+	        return;
+	    }
+	
+	    if (uzytkownik[4].equals("ADMIN")) {
+	        new Alert(
+	            Alert.AlertType.WARNING,
+	            "Nie można zmieniać roli administratora!"
+	        ).showAndWait();
+	        return;
+	    }
+	
+	    EmployeeRole obecnaRola =
+	            EmployeeRole.valueOf(uzytkownik[4]);
+	
+	    ChoiceDialog<EmployeeRole> dialog = new ChoiceDialog<>(
+	            obecnaRola,
+	            EmployeeRole.values()
+	    );
+	
+	    dialog.setTitle("Zmiana roli");
+	    dialog.setHeaderText("Użytkownik: " + uzytkownik[3]);
+	    dialog.setContentText("Wybierz nową rolę:");
+	
+	    Optional<EmployeeRole> wynik = dialog.showAndWait();
+	
+	    if (wynik.isEmpty() || wynik.get() == obecnaRola) {
+	        return;
+	    }
+	
+	    EmployeeRole nowaRola = wynik.get();
+	    int id = Integer.parseInt(uzytkownik[0]);
+	
+	    Alert potwierdzenie = new Alert(
+	            Alert.AlertType.CONFIRMATION,
+	            "Czy zmienić rolę użytkownika na " + nowaRola + "?",
+	            ButtonType.YES,
+	            ButtonType.NO
+	    );
+	
+	    if (potwierdzenie.showAndWait().orElse(ButtonType.NO)
+	            != ButtonType.YES) {
+	        return;
+	    }
+	
+	    Task<Boolean> zadanie = new Task<>() {
+	
+	        @Override
+	        protected Boolean call() throws Exception {
+	
+	            EmployeeRepository repository =
+	                    new EmployeeRepository();
+	
+	            return repository.zmienRoleUzytkownika(id, nowaRola);
+	        }
+	    };
+	
+	    zadanie.setOnSucceeded(e -> {
+	
+	        if (zadanie.getValue()) {
+	
+	            uzytkownik[4] = nowaRola.name();
+	            tabela.refresh();
+	
+	            new Alert(
+	                Alert.AlertType.INFORMATION,
+	                "Rola została pomyślnie zmieniona!"
+	            ).showAndWait();
+	
+	        } else {
+	            new Alert(
+	                Alert.AlertType.WARNING,
+	                "Nie udało się zmienić roli użytkownika."
+	            ).showAndWait();
+	        }
+	    });
+	
+	    zadanie.setOnFailed(e -> {
+	
+	        zadanie.getException().printStackTrace();
+	
+	        new Alert(
+	            Alert.AlertType.ERROR,
+	            "Błąd podczas zapisywania roli w Oracle!"
+	        ).showAndWait();
+	    });
+	
+	    Thread thread = new Thread(zadanie);
+	    thread.setDaemon(true);
+	    thread.start();
+	}
+    
+
+
+	@FXML
+	private void pokazMenu() {
+	    VBox panel = stworzWidok(
+	        "Zarządzanie menu",
+	        "Lista produktów restauracji pobierana z bazy Oracle"
+	    );
+	
+
+	    TableView<String[]> tabela = new TableView<>();
+	
+	    String[] kolumny = {
+	        "ID", "Nazwa", "Opis", "Cena (zł)", "Dostępny"
+	    };
+	
+	    for (int i = 0; i < kolumny.length; i++) {
+	
+	        final int indeks = i;
+	
+	        TableColumn<String[], String> kolumna =
+	                new TableColumn<>(kolumny[i]);
+	
+	        kolumna.setCellValueFactory(dane ->
+	            new ReadOnlyStringWrapper(
+	                dane.getValue()[indeks]
+	            )
+	        );
+	
+	        tabela.getColumns().add(kolumna);
+	    }
+	
+	    tabela.setColumnResizePolicy(
+	        TableView.CONSTRAINED_RESIZE_POLICY
+	    );
+	
+	    tabela.setPlaceholder(
+	        new Label("Ładowanie produktów...")
+	    );
+	
+	    VBox.setVgrow(tabela, Priority.ALWAYS);
+	
+	    // Przycisk odświeżania
+	    Button odswiez = new Button("Odśwież menu");
+	
+	    odswiez.setStyle(
+	        "-fx-background-color: #334155;" +
+	        "-fx-text-fill: white;" +
+	        "-fx-padding: 10 20;" +
+	        "-fx-cursor: hand;"
+	    );
+	    odswiez.setOnAction(e -> pokazMenu());
+		Button dostepnosc = new Button("Zmień dostępność");
+		
+		dostepnosc.setStyle(
+		    "-fx-background-color: #2563EB;" +
+		    "-fx-text-fill: white;" +
+		    "-fx-padding: 10 20;" +
+		    "-fx-cursor: hand;"
+		);
+		
+		dostepnosc.setOnAction(e -> zmienDostepnosc(tabela));
+		
+
+		Button dodaj = new Button("Dodaj produkt");
+		
+		dodaj.setStyle(
+		    "-fx-background-color: #16A34A;" +
+		    "-fx-text-fill: white;" +
+		    "-fx-padding: 10 20;"
+		);
+		
+		dodaj.setOnAction(e -> dodajNowyProdukt());
+		
+		HBox przyciski = new HBox(10, odswiez, dostepnosc, dodaj);
+
+		
+		panel.getChildren().addAll(przyciski, tabela);
+		adminRoot.setCenter(panel);
+
+	    Task<List<String[]>> zadanie = new Task<>() {
+	
+	        @Override
+	        protected List<String[]> call() throws Exception {
+	
+	            MenuRepository repository =
+	                    new MenuRepository();
+	
+	            return repository.pobierzProdukty();
+	        }
+	    };
+	
+
+	    zadanie.setOnSucceeded(e -> {
+	
+	        tabela.getItems().setAll(zadanie.getValue());
+	
+	        tabela.setPlaceholder(
+	            new Label("Brak produktów w menu.")
+	        );
+	    });
+	
+
+	    zadanie.setOnFailed(e -> {
+	
+	        zadanie.getException().printStackTrace();
+	
+	        tabela.setPlaceholder(
+	            new Label("Nie udało się pobrać produktów.")
+	        );
+	
+	        Alert alert = new Alert(Alert.AlertType.ERROR);
+	
+	        alert.setTitle("Błąd bazy danych");
+	        alert.setHeaderText(null);
+	        alert.setContentText(
+	            "Nie udało się pobrać menu z Oracle."
+	        );
+	
+	        alert.showAndWait();
+	    });
+	
+	    Thread thread = new Thread(zadanie);
+	    thread.setDaemon(true);
+	    thread.start();
+	}
+
+	
+	@FXML
+	private void pokazRaporty() {
+	    adminRoot.setCenter(stworzWidok(
+	        "Raporty sprzedaży",
+	        "Tutaj wyświetlimy statystyki zamówień i sprzedaży."
+	    ));
+	}
+
+	private void zmienDostepnosc(TableView<String[]> tabela) {
+	
+	    String[] produkt = tabela.getSelectionModel().getSelectedItem();
+	
+	    if (produkt == null) {
+	        new Alert(Alert.AlertType.WARNING,
+	                "Najpierw zaznacz produkt!").showAndWait();
+	        return;
+	    }
+	
+	    int id = Integer.parseInt(produkt[0]);
+	    boolean nowaDostepnosc = produkt[4].equals("Nie");
+	
+	    Task<Boolean> zadanie = new Task<>() {
+	        @Override
+	        protected Boolean call() throws Exception {
+	            return new MenuRepository().zmienDostepnosc(
+	                    id, nowaDostepnosc);
+	        }
+	    };
+	
+	    zadanie.setOnFailed(e -> {
+	        zadanie.getException().printStackTrace();
+	
+	        new Alert(Alert.AlertType.ERROR,
+	                "Błąd zmiany dostępności!").showAndWait();
+	    });
+	
+	    Thread thread = new Thread(zadanie);
+	    thread.setDaemon(true);
+	    thread.start();
+	}
+	
+
+	private String pobierzPole(String pytanie) {
+	
+	    TextInputDialog dialog = new TextInputDialog();
+	    dialog.setTitle("Dodawanie produktu");
+	    dialog.setHeaderText("Nowy produkt");
+	    dialog.setContentText(pytanie);
+	
+	    return dialog.showAndWait().orElse(null);
+	}
+	
+	private void dodajNowyProdukt() {
+	
+		ChoiceDialog<String> wybor = new ChoiceDialog<>(
+		    "DANIA_GLOWNE",
+		    "PRZYSTAWKI",
+		    "DANIA_GLOWNE",
+		    "DESERY",
+		    "NAPOJE"
+		);
+		
+		wybor.setTitle("Dodawanie produktu");
+		wybor.setHeaderText("Wybierz kategorię produktu");
+		
+		String kategoria = wybor.showAndWait().orElse(null);
+		
+		if (kategoria == null) return;
+
+	    String nazwa = pobierzPole("Nazwa produktu:");
+	    if (nazwa == null) return;
+	
+	    String opis = pobierzPole("Opis produktu:");
+	    if (opis == null) return;
+	
+	    String cenaTekst = pobierzPole("Cena (np. 29,90):");
+	    if (cenaTekst == null) return;
+	
+	    nazwa = nazwa.trim();
+	    opis = opis.trim();
+	    cenaTekst = cenaTekst.trim();
+	
+	    if (nazwa.isEmpty() || nazwa.length() > 100
+	            || opis.length() > 255
+	            || !cenaTekst.matches("\\d{1,8}([.,]\\d{1,2})?")) {
+	
+	        new Alert(Alert.AlertType.WARNING,
+	                "Sprawdź nazwę, opis i cenę produktu.")
+	                .showAndWait();
+	        return;
+	    }
+	
+	    BigDecimal cena = new BigDecimal(
+	            cenaTekst.replace(',', '.')
+	    );
+	
+	    if (cena.compareTo(BigDecimal.ZERO) <= 0) {
+	        new Alert(Alert.AlertType.WARNING,
+	                "Cena musi być większa od zera.")
+	                .showAndWait();
+	        return;
+	    }
+	
+	    // Zapis danych do Oracle
+	    String finalNazwa = nazwa;
+	    String finalOpis = opis;
+	
+	    Task<Void> zadanie = new Task<>() {
+	
+	        @Override
+	        protected Void call() throws Exception {
+	
+	        	new MenuRepository().dodajProdukt(
+	        		    finalNazwa, finalOpis, cena, kategoria
+	        		);
+	
+	            return null;
+	        }
+	    };
+	
+	    zadanie.setOnSucceeded(e -> pokazMenu());
+	
+	    zadanie.setOnFailed(e -> {
+	        zadanie.getException().printStackTrace();
+	
+	        new Alert(Alert.AlertType.ERROR,
+	                "Nie udało się dodać produktu.")
+	                .showAndWait();
+	    });
+	
+	    Thread thread = new Thread(zadanie);
+	    thread.setDaemon(true);
+	    thread.start();
+	}
+
+
+
+}
