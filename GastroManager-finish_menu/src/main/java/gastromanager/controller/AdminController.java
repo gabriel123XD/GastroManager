@@ -9,7 +9,7 @@ import javafx.concurrent.Task;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.Priority;
-import main.java.gastromanager.repository.EmployeeRepository;
+import main.java.gastromanager.client.UserApiClient;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -35,8 +35,13 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ChoiceDialog;
 import main.java.gastromanager.enums.EmployeeRole;
-import main.java.gastromanager.repository.MenuRepository;
 import javafx.scene.control.ChoiceDialog;
+
+import main.java.gastromanager.session.AuthSession;
+
+import main.java.gastromanager.client.MenuApiClient;
+
+
 public class AdminController {
 
     @FXML
@@ -112,10 +117,9 @@ public class AdminController {
 	    Task<List<String[]>> zadanie = new Task<>() {
 	        @Override
 	        protected List<String[]> call() throws Exception {
-	            EmployeeRepository repository =
-	                    new EmployeeRepository();
-	
-	            return repository.pobierzListeUzytkownikow();
+
+	        	return new UserApiClient().pobierzListeUzytkownikow();
+
 	        }
 	    };
 	
@@ -209,6 +213,8 @@ public class AdminController {
 
             Parent root = loader.load();
 
+			AuthSession.wyloguj();
+
             Stage stage = (Stage) adminRoot.getScene().getWindow();
 
             stage.setScene(new Scene(root));
@@ -288,10 +294,12 @@ public class AdminController {
 	        @Override
 	        protected Boolean call() throws Exception {
 	
-	            EmployeeRepository repository =
-	                    new EmployeeRepository();
-	
-	            return repository.zmienRoleUzytkownika(id, nowaRola);
+
+			return new UserApiClient().zmienRoleUzytkownika(
+			    id,
+			    nowaRola
+			);
+
 	        }
 	    };
 	
@@ -410,17 +418,21 @@ public class AdminController {
 		panel.getChildren().addAll(przyciski, tabela);
 		adminRoot.setCenter(panel);
 
-	    Task<List<String[]>> zadanie = new Task<>() {
-	
-	        @Override
-	        protected List<String[]> call() throws Exception {
-	
-	            MenuRepository repository =
-	                    new MenuRepository();
-	
-	            return repository.pobierzProdukty();
-	        }
-	    };
+
+
+		Task<List<String[]>> zadanie = new Task<>() {
+		
+		    @Override
+		    protected List<String[]> call() throws Exception {
+		
+		        MenuApiClient apiClient =
+		                new MenuApiClient();
+		
+		        return apiClient.pobierzProdukty();
+		    }
+		};
+
+
 	
 
 	    zadanie.setOnSucceeded(e -> {
@@ -466,32 +478,68 @@ public class AdminController {
 	    ));
 	}
 
+
 	private void zmienDostepnosc(TableView<String[]> tabela) {
 	
-	    String[] produkt = tabela.getSelectionModel().getSelectedItem();
+	    String[] produkt =
+	            tabela.getSelectionModel().getSelectedItem();
 	
 	    if (produkt == null) {
-	        new Alert(Alert.AlertType.WARNING,
-	                "Najpierw zaznacz produkt!").showAndWait();
+	        new Alert(
+	            Alert.AlertType.WARNING,
+	            "Najpierw zaznacz produkt!"
+	        ).showAndWait();
 	        return;
 	    }
 	
 	    int id = Integer.parseInt(produkt[0]);
+	
 	    boolean nowaDostepnosc = produkt[4].equals("Nie");
 	
 	    Task<Boolean> zadanie = new Task<>() {
+	
 	        @Override
 	        protected Boolean call() throws Exception {
-	            return new MenuRepository().zmienDostepnosc(
-	                    id, nowaDostepnosc);
+	
+	            MenuApiClient api = new MenuApiClient();
+	
+	            return api.zmienDostepnosc(
+	                id,
+	                nowaDostepnosc
+	            );
 	        }
 	    };
 	
+	    zadanie.setOnSucceeded(e -> {
+	
+	        if (zadanie.getValue()) {
+	
+	            // Odswiezamy tabele po zmianie
+	            pokazMenu();
+	
+	            new Alert(
+	                Alert.AlertType.INFORMATION,
+	                "Dostępność produktu została zmieniona!"
+	            ).showAndWait();
+	
+	        } else {
+	
+	            new Alert(
+	                Alert.AlertType.WARNING,
+	                "Nie znaleziono produktu."
+	            ).showAndWait();
+	        }
+	    });
+	
 	    zadanie.setOnFailed(e -> {
+	
 	        zadanie.getException().printStackTrace();
 	
-	        new Alert(Alert.AlertType.ERROR,
-	                "Błąd zmiany dostępności!").showAndWait();
+	        new Alert(
+	            Alert.AlertType.ERROR,
+	            "Błąd zmiany dostępności przez Menu Service:\n"
+	                + zadanie.getException().getMessage()
+	        ).showAndWait();
 	    });
 	
 	    Thread thread = new Thread(zadanie);
@@ -499,6 +547,7 @@ public class AdminController {
 	    thread.start();
 	}
 	
+		
 
 	private String pobierzPole(String pytanie) {
 	
@@ -570,9 +619,14 @@ public class AdminController {
 	        @Override
 	        protected Void call() throws Exception {
 	
-	        	new MenuRepository().dodajProdukt(
-	        		    finalNazwa, finalOpis, cena, kategoria
-	        		);
+
+			new MenuApiClient().dodajProdukt(
+			    finalNazwa,
+			    finalOpis,
+			    cena,
+			    kategoria
+			);
+
 	
 	            return null;
 	        }

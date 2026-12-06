@@ -35,6 +35,18 @@
                           -fx-font-size: 13px;
                           -fx-font-weight: bold;"/>
 
+		
+			<Button text="WYLOGUJ"
+			        onAction="#wyloguj"
+			        prefWidth="110"
+			        prefHeight="36"
+			        style="-fx-background-color: #292D37;
+			               -fx-background-radius: 8;
+			               -fx-text-fill: white;
+			               -fx-font-size: 12px;
+			               -fx-font-weight: bold;
+			               -fx-cursor: hand;"/>
+
         </HBox>
     </top>
 
