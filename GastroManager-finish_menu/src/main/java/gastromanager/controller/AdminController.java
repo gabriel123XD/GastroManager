@@ -9,8 +9,9 @@ import javafx.concurrent.Task;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.Priority;
-import main.java.gastromanager.repository.EmployeeRepository;
+import main.java.gastromanager.client.UserApiClient;
 import javafx.fxml.FXML;
+import main.java.gastromanager.client.SettingsApiClient;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -35,8 +36,13 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ChoiceDialog;
 import main.java.gastromanager.enums.EmployeeRole;
-import main.java.gastromanager.repository.MenuRepository;
 import javafx.scene.control.ChoiceDialog;
+
+import main.java.gastromanager.session.AuthSession;
+
+import main.java.gastromanager.client.MenuApiClient;
+
+
 public class AdminController {
 
     @FXML
@@ -104,18 +110,33 @@ public class AdminController {
 		    "-fx-cursor: hand;"
 		);
 		
+
 		zmienRole.setOnAction(e -> zmienRoleUzytkownika(tabela));
 		
-		panel.getChildren().addAll(zmienRole, tabela);
+		// przycisk usuwania
+		Button usun = new Button("Usuń użytkownika");
+		
+		usun.setStyle(
+		    "-fx-background-color: #DC2626;" +
+		    "-fx-text-fill: white;" +
+		    "-fx-padding: 10 20;" +
+		    "-fx-background-radius: 5;" +
+		    "-fx-cursor: hand;"
+		);
+		
+		usun.setOnAction(e -> usunUzytkownika(tabela, usun));
+
+		HBox przyciski = new HBox(10, zmienRole, usun);		
+		panel.getChildren().addAll(przyciski, tabela);
 		adminRoot.setCenter(panel);
+
 
 	    Task<List<String[]>> zadanie = new Task<>() {
 	        @Override
 	        protected List<String[]> call() throws Exception {
-	            EmployeeRepository repository =
-	                    new EmployeeRepository();
-	
-	            return repository.pobierzListeUzytkownikow();
+
+	        	return new UserApiClient().pobierzListeUzytkownikow();
+
 	        }
 	    };
 	
@@ -151,23 +172,321 @@ public class AdminController {
 	}
 
 
-    // Panel ról
-    @FXML
-    private void pokazRole() {
-        adminRoot.setCenter(stworzWidok(
-            "Role i uprawnienia",
-            "Tutaj administrator będzie zmieniał role użytkowników."
-        ));
-    }
+	private void usunUzytkownika(
+	        TableView<String[]> tabela,
+	        Button przycisk) {
+	
+	    String[] uzytkownik =
+	            tabela.getSelectionModel().getSelectedItem();
+	
+	    if (uzytkownik == null) {
+	        new Alert(
+	            Alert.AlertType.WARNING,
+	            "Najpierw wybierz użytkownika z tabeli!"
+	        ).showAndWait();
+	        return;
+	    }
+	
+	    if ("ADMIN".equalsIgnoreCase(uzytkownik[4])) {
+	        new Alert(
+	            Alert.AlertType.WARNING,
+	            "Nie można usuwać kont administratorów!"
+	        ).showAndWait();
+	        return;
+	    }
+	
+	    int id = Integer.parseInt(uzytkownik[0]);
+	
+	    String imie = uzytkownik[1];
+	    String nazwisko = uzytkownik[2];
+	
+	    Alert potwierdzenie = new Alert(
+	        Alert.AlertType.CONFIRMATION,
+	        "Czy na pewno chcesz usunąć użytkownika:\n\n"
+	        + imie + " " + nazwisko
+	        + "\n" + uzytkownik[3]
+	        + "\n\nTej operacji nie można cofnąć!",
+	        ButtonType.YES,
+	        ButtonType.NO
+	    );
+	
+	    potwierdzenie.setTitle("Usuwanie użytkownika");
+	    potwierdzenie.setHeaderText(
+	        "Potwierdzenie usunięcia konta"
+	    );
+	
+	    if (potwierdzenie.showAndWait()
+	            .orElse(ButtonType.NO) != ButtonType.YES) {
+	        return;
+	    }
+	
+	    przycisk.setDisable(true);
+	
+	    Task<Boolean> zadanie = new Task<>() {
+	
+	        @Override
+	        protected Boolean call() throws Exception {
+	            return new UserApiClient().usunUzytkownika(id);
+	        }
+	    };
+	
+	    zadanie.setOnSucceeded(e -> {
+	
+	        przycisk.setDisable(false);
+	
+	        if (zadanie.getValue()) {
+	
+	            new Alert(
+	                Alert.AlertType.INFORMATION,
+	                "Użytkownik został pomyślnie usunięty!"
+	            ).showAndWait();
+	
+	        } else {
+	
+	            new Alert(
+	                Alert.AlertType.WARNING,
+	                "Użytkownik już nie istnieje."
+	            ).showAndWait();
+	        }
+	
+	        // Ponownie pobieramy aktualna liste z API
+	        pokazUzytkownikow();
+	    });
+	
+	    zadanie.setOnFailed(e -> {
+	
+	        przycisk.setDisable(false);
+	
+	        zadanie.getException().printStackTrace();
+	
+	        new Alert(
+	            Alert.AlertType.ERROR,
+	            "Nie udało się usunąć użytkownika:\n"
+	            + zadanie.getException().getMessage()
+	        ).showAndWait();
+	    });
+	
+	    Thread thread = new Thread(zadanie);
+	    thread.setDaemon(true);
+	    thread.start();
+	}
+
 
     // Panel ustawień
-    @FXML
-    private void pokazUstawienia() {
-        adminRoot.setCenter(stworzWidok(
-            "Ustawienia systemu",
-            "Tutaj dodamy konfigurację aplikacji."
-        ));
-    }
+
+	@FXML
+	private void pokazUstawienia() {
+	
+	    VBox panel = stworzWidok(
+	        "Ustawienia systemu",
+	        "Dane restauracji i domyślny czas przygotowania."
+	    );
+	
+	    TextField nazwa = new TextField();
+	    TextField adres = new TextField();
+	    TextField telefon = new TextField();
+	
+	    TextArea opis = new TextArea();
+	    opis.setPrefRowCount(3);
+	    opis.setWrapText(true);
+	
+	    TextField czas = new TextField();
+	
+	    nazwa.setPromptText("Nazwa restauracji");
+	    adres.setPromptText("Adres restauracji");
+	    telefon.setPromptText("Telefon kontaktowy");
+	    opis.setPromptText("Opis restauracji");
+	    czas.setPromptText("Czas w minutach, np. 30");
+	
+	    nazwa.setPrefWidth(450);
+	
+	    GridPane formularz = new GridPane();
+	    formularz.setHgap(20);
+	    formularz.setVgap(15);
+	    formularz.setMaxWidth(780);
+	
+	    formularz.add(new Label("Nazwa restauracji:"), 0, 0);
+	    formularz.add(nazwa, 1, 0);
+	
+	    formularz.add(new Label("Adres:"), 0, 1);
+	    formularz.add(adres, 1, 1);
+	
+	    formularz.add(new Label("Telefon:"), 0, 2);
+	    formularz.add(telefon, 1, 2);
+	
+	    formularz.add(new Label("Opis restauracji:"), 0, 3);
+	    formularz.add(opis, 1, 3);
+	
+	    formularz.add(new Label("Czas przygotowania (min):"), 0, 4);
+	    formularz.add(czas, 1, 4);
+	
+	    Button zapisz = new Button("Zapisz ustawienia");
+	
+	    zapisz.setStyle(
+	        "-fx-background-color: #16A34A;" +
+	        "-fx-text-fill: white;" +
+	        "-fx-font-weight: bold;" +
+	        "-fx-padding: 12 25;" +
+	        "-fx-background-radius: 8;" +
+	        "-fx-cursor: hand;"
+	    );
+	
+	    zapisz.setDisable(true);
+	
+	    Label status = new Label("Wczytywanie ustawień...");
+	    status.setStyle("-fx-text-fill: #64748B;");
+	
+	    panel.getChildren().addAll(
+	        formularz,
+	        zapisz,
+	        status
+	    );
+	
+	    adminRoot.setCenter(panel);
+	
+	    // POBIERANIE USTAWIEN PRZEZ REST
+	    Task<SettingsApiClient.Ustawienia> pobieranie =
+	            new Task<>() {
+	
+	        @Override
+	        protected SettingsApiClient.Ustawienia call()
+	                throws Exception {
+	
+	            return new SettingsApiClient()
+	                    .pobierzUstawienia();
+	        }
+	    };
+	
+	    pobieranie.setOnSucceeded(e -> {
+	
+	        SettingsApiClient.Ustawienia dane =
+	                pobieranie.getValue();
+	
+	        nazwa.setText(dane.nazwa());
+	        adres.setText(dane.adres());
+	        telefon.setText(dane.telefon());
+	        opis.setText(dane.opis());
+	
+	        czas.setText(
+	            String.valueOf(dane.czasPrzygotowaniaMin())
+	        );
+	
+	        zapisz.setDisable(false);
+	        status.setText("Ustawienia zostały wczytane.");
+	    });
+	
+	    pobieranie.setOnFailed(e -> {
+	
+	        pobieranie.getException().printStackTrace();
+	
+	        status.setText("Nie udało się wczytać ustawień.");
+	
+	        new Alert(
+	            Alert.AlertType.ERROR,
+	            "Błąd pobierania ustawień:\n"
+	                + pobieranie.getException().getMessage()
+	        ).showAndWait();
+	    });
+	
+	    Thread watekOdczytu = new Thread(pobieranie);
+	    watekOdczytu.setDaemon(true);
+	    watekOdczytu.start();
+	
+	    // ZAPISYWANIE USTAWIEN
+	    zapisz.setOnAction(e -> {
+	
+	        String nowaNazwa = nazwa.getText().trim();
+	        String nowyAdres = adres.getText().trim();
+	        String nowyTelefon = telefon.getText().trim();
+	        String nowyOpis = opis.getText().trim();
+	
+	        int minuty;
+	
+	        try {
+	            minuty = Integer.parseInt(czas.getText().trim());
+	
+	        } catch (NumberFormatException ex) {
+	
+	            new Alert(
+	                Alert.AlertType.WARNING,
+	                "Czas przygotowania musi być liczbą całkowitą."
+	            ).showAndWait();
+	
+	            return;
+	        }
+	
+	        if (nowaNazwa.isEmpty()
+	                || nowaNazwa.length() > 100
+	                || nowyAdres.length() > 255
+	                || nowyTelefon.length() > 30
+	                || nowyOpis.length() > 500
+	                || minuty < 1
+	                || minuty > 240) {
+	
+	            new Alert(
+	                Alert.AlertType.WARNING,
+	                "Sprawdź dane restauracji.\n"
+	                + "Czas przygotowania: od 1 do 240 minut."
+	            ).showAndWait();
+	
+	            return;
+	        }
+	
+	        SettingsApiClient.Ustawienia dane =
+	                new SettingsApiClient.Ustawienia(
+	                    nowaNazwa,
+	                    nowyAdres,
+	                    nowyTelefon,
+	                    nowyOpis,
+	                    minuty
+	                );
+	
+	        zapisz.setDisable(true);
+	        status.setText("Zapisywanie ustawień...");
+	
+	        Task<Void> zapisywanie = new Task<>() {
+	
+	            @Override
+	            protected Void call() throws Exception {
+	
+	                new SettingsApiClient()
+	                        .zapiszUstawienia(dane);
+	
+	                return null;
+	            }
+	        };
+	
+	        zapisywanie.setOnSucceeded(event -> {
+	
+	            zapisz.setDisable(false);
+	            status.setText("Ustawienia zapisane.");
+	
+	            new Alert(
+	                Alert.AlertType.INFORMATION,
+	                "Ustawienia restauracji zostały zapisane!"
+	            ).showAndWait();
+	        });
+	
+	        zapisywanie.setOnFailed(event -> {
+	
+	            zapisz.setDisable(false);
+	            status.setText("Błąd zapisywania ustawień.");
+	
+	            zapisywanie.getException().printStackTrace();
+	
+	            new Alert(
+	                Alert.AlertType.ERROR,
+	                "Nie udało się zapisać ustawień:\n"
+	                + zapisywanie.getException().getMessage()
+	            ).showAndWait();
+	        });
+	
+	        Thread watekZapisu = new Thread(zapisywanie);
+	        watekZapisu.setDaemon(true);
+	        watekZapisu.start();
+	    });
+	}
+
 
     private VBox stworzWidok(String tytul, String opis) {
 
@@ -208,6 +527,8 @@ public class AdminController {
             );
 
             Parent root = loader.load();
+
+			AuthSession.wyloguj();
 
             Stage stage = (Stage) adminRoot.getScene().getWindow();
 
@@ -288,10 +609,12 @@ public class AdminController {
 	        @Override
 	        protected Boolean call() throws Exception {
 	
-	            EmployeeRepository repository =
-	                    new EmployeeRepository();
-	
-	            return repository.zmienRoleUzytkownika(id, nowaRola);
+
+			return new UserApiClient().zmienRoleUzytkownika(
+			    id,
+			    nowaRola
+			);
+
 	        }
 	    };
 	
@@ -410,17 +733,21 @@ public class AdminController {
 		panel.getChildren().addAll(przyciski, tabela);
 		adminRoot.setCenter(panel);
 
-	    Task<List<String[]>> zadanie = new Task<>() {
-	
-	        @Override
-	        protected List<String[]> call() throws Exception {
-	
-	            MenuRepository repository =
-	                    new MenuRepository();
-	
-	            return repository.pobierzProdukty();
-	        }
-	    };
+
+
+		Task<List<String[]>> zadanie = new Task<>() {
+		
+		    @Override
+		    protected List<String[]> call() throws Exception {
+		
+		        MenuApiClient apiClient =
+		                new MenuApiClient();
+		
+		        return apiClient.pobierzProdukty();
+		    }
+		};
+
+
 	
 
 	    zadanie.setOnSucceeded(e -> {
@@ -466,32 +793,68 @@ public class AdminController {
 	    ));
 	}
 
+
 	private void zmienDostepnosc(TableView<String[]> tabela) {
 	
-	    String[] produkt = tabela.getSelectionModel().getSelectedItem();
+	    String[] produkt =
+	            tabela.getSelectionModel().getSelectedItem();
 	
 	    if (produkt == null) {
-	        new Alert(Alert.AlertType.WARNING,
-	                "Najpierw zaznacz produkt!").showAndWait();
+	        new Alert(
+	            Alert.AlertType.WARNING,
+	            "Najpierw zaznacz produkt!"
+	        ).showAndWait();
 	        return;
 	    }
 	
 	    int id = Integer.parseInt(produkt[0]);
+	
 	    boolean nowaDostepnosc = produkt[4].equals("Nie");
 	
 	    Task<Boolean> zadanie = new Task<>() {
+	
 	        @Override
 	        protected Boolean call() throws Exception {
-	            return new MenuRepository().zmienDostepnosc(
-	                    id, nowaDostepnosc);
+	
+	            MenuApiClient api = new MenuApiClient();
+	
+	            return api.zmienDostepnosc(
+	                id,
+	                nowaDostepnosc
+	            );
 	        }
 	    };
 	
+	    zadanie.setOnSucceeded(e -> {
+	
+	        if (zadanie.getValue()) {
+	
+	            // Odswiezamy tabele po zmianie
+	            pokazMenu();
+	
+	            new Alert(
+	                Alert.AlertType.INFORMATION,
+	                "Dostępność produktu została zmieniona!"
+	            ).showAndWait();
+	
+	        } else {
+	
+	            new Alert(
+	                Alert.AlertType.WARNING,
+	                "Nie znaleziono produktu."
+	            ).showAndWait();
+	        }
+	    });
+	
 	    zadanie.setOnFailed(e -> {
+	
 	        zadanie.getException().printStackTrace();
 	
-	        new Alert(Alert.AlertType.ERROR,
-	                "Błąd zmiany dostępności!").showAndWait();
+	        new Alert(
+	            Alert.AlertType.ERROR,
+	            "Błąd zmiany dostępności przez Menu Service:\n"
+	                + zadanie.getException().getMessage()
+	        ).showAndWait();
 	    });
 	
 	    Thread thread = new Thread(zadanie);
@@ -499,6 +862,7 @@ public class AdminController {
 	    thread.start();
 	}
 	
+		
 
 	private String pobierzPole(String pytanie) {
 	
@@ -570,9 +934,14 @@ public class AdminController {
 	        @Override
 	        protected Void call() throws Exception {
 	
-	        	new MenuRepository().dodajProdukt(
-	        		    finalNazwa, finalOpis, cena, kategoria
-	        		);
+
+			new MenuApiClient().dodajProdukt(
+			    finalNazwa,
+			    finalOpis,
+			    cena,
+			    kategoria
+			);
+
 	
 	            return null;
 	        }

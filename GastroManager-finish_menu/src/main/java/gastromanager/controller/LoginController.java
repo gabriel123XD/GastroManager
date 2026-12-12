@@ -6,7 +6,7 @@ import javafx.scene.control.*;
 import javafx.event.ActionEvent;
 import javafx.concurrent.Task;
 import main.java.gastromanager.model.Employee;
-import main.java.gastromanager.service.AuthService;
+import main.java.gastromanager.client.AuthApiClient;
 import java.io.IOException;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -45,19 +45,42 @@ public class LoginController {
     }
 
     // 4. Tworzymy serwis logowania
-    AuthService authService = new AuthService();
+    AuthApiClient authService = new AuthApiClient();
 
     // 5. Zadanie logowania w osobnym wątku
-    Task<Employee> loginTask = new Task<>() {
 
-        @Override
-        protected Employee call() throws Exception {
+	Task<Employee> loginTask = new Task<>() {
+	
+	    @Override
+	    protected Employee call() throws Exception {
+	
+	        // 1. Logowanie przez Auth Service
+	        Employee pracownik = authService.zalogujPracownika(
+	                email, haslo
+	        );
+	
+	        // Niepoprawny e-mail lub haslo
+	        if (pracownik == null) {
+	            return null;
+	        }
+	
+	        // 2. Wysylamy zapisany token JWT do /api/auth/me
+	        String rolaZTokena = authService.sprawdzToken();
+	
+	        // 3. Sprawdzamy zgodnosc roli
+	        if (!rolaZTokena.equals(
+	                pracownik.getRola().name())) {
+	
+	            throw new IOException(
+	                "Rola uzytkownika nie zgadza sie z tokenem JWT!"
+	            );
+	        }
+	
+	        // 4. Token zaakceptowany - mozemy otworzyc panel
+	        return pracownik;
+	    }
+	};
 
-            return authService.zalogujPracownika(
-                    email, haslo
-            );
-        }
-    };
 
     // 6. Obsługa zakończenia logowania
     loginTask.setOnSucceeded(e -> {
@@ -153,7 +176,7 @@ public class LoginController {
 
         loginTask.getException().printStackTrace();
 
-        pokazAlertBlad("Błąd systemu", "Nie udało się połączyć z bazą danych!");
+        pokazAlertBlad("Błąd systemu", "Nie udało się połączyć z serwisem logowania!");
     });
 
     Thread thread = new Thread(loginTask);

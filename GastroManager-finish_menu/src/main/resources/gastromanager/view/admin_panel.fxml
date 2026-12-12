@@ -41,12 +41,6 @@
                    style="-fx-text-fill: white;
                           -fx-font-size: 15px;
                           -fx-cursor: hand;"/>
-
-            <Label text="Role i uprawnienia"
-                   onMouseClicked="#pokazRole"
-                   style="-fx-text-fill: white;
-                          -fx-font-size: 15px;
-                          -fx-cursor: hand;"/>
 			
 			<Label text="Zarządzanie menu"
 			       onMouseClicked="#pokazMenu"

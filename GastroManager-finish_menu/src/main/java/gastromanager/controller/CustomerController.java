@@ -20,10 +20,17 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import java.util.function.Consumer;
-import main.java.gastromanager.repository.MenuRepository;
+import main.java.gastromanager.client.MenuApiClient;
 import java.util.Map;
 import java.util.HashMap;
-import main.java.gastromanager.repository.OrderRepository;
+import java.io.IOException;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
+import main.java.gastromanager.session.AuthSession;
+import main.java.gastromanager.client.OrderApiClient;
+
 import main.java.gastromanager.enums.OrderStatus;
 public class CustomerController {
 
@@ -205,13 +212,15 @@ public class CustomerController {
             protected List<String[]> call()
                     throws Exception {
 
-                MenuRepository repository =
-                        new MenuRepository();
 
-                return repository.pobierzProdukty()
-                    .stream()
-                    .filter(p -> "Tak".equals(p[4]))
-                    .toList();
+			MenuApiClient apiClient =
+			        new MenuApiClient();
+			
+			return apiClient.pobierzProdukty()
+			    .stream()
+			    .filter(p -> "Tak".equals(p[4]))
+			    .toList();
+
             }
         };
 
@@ -318,7 +327,7 @@ public class CustomerController {
 
             new Alert(
                 Alert.AlertType.ERROR,
-                "Nie udało się pobrać menu z Oracle."
+                "Nie udało się pobrać menu. Sprawdź, czy serwis menu jest uruchomiony."
             ).showAndWait();
         });
 
@@ -502,11 +511,11 @@ public class CustomerController {
 	
 	        @Override
 	        protected Integer call() throws Exception {
-	            return new OrderRepository().zapiszZamowienie(
-	                idKlienta,
-	                new HashMap<>(koszykProdukty),
-	                OrderStatus.NEW.name()
-	            );
+
+			return new OrderApiClient().zapiszZamowienie(
+			    new HashMap<>(koszykProdukty)
+			);
+
 	        }
 	    };
 	
@@ -589,8 +598,9 @@ private void pokazMojeZamowienia() {
     Task<List<String[]>> zadanie = new Task<>() {
         @Override
         protected List<String[]> call() throws Exception {
-            return new OrderRepository()
-                    .pobierzZamowieniaKlienta(idKlienta);
+		
+        	return new OrderApiClient().pobierzMojeZamowienia();
+
         }
     };
 
@@ -641,6 +651,43 @@ private void pokazMojeZamowienia() {
     Thread thread = new Thread(zadanie);
     thread.setDaemon(true);
     thread.start();
+}
+
+
+@FXML
+private void wyloguj() {
+
+    try {
+        FXMLLoader loader = new FXMLLoader(
+            getClass().getResource(
+                "/main/resources/gastromanager/view/login_panel.fxml"
+            )
+        );
+
+        Parent root = loader.load();
+
+        Stage stage = (Stage)
+                customerRoot.getScene().getWindow();
+
+        // Usuwamy token po poprawnym zaladowaniu ekranu
+        AuthSession.wyloguj();
+
+        stage.setScene(new Scene(root));
+        stage.setTitle("GastroManager - Logowanie");
+        stage.setMaximized(false);
+        stage.setWidth(900);
+        stage.setHeight(650);
+        stage.show();
+
+    } catch (IOException e) {
+
+        e.printStackTrace();
+
+        new Alert(
+            Alert.AlertType.ERROR,
+            "Nie udało się wylogować."
+        ).showAndWait();
+    }
 }
 
 

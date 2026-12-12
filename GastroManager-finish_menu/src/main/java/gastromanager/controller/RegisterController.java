@@ -3,7 +3,8 @@ package main.java.gastromanager.controller;
 import javafx.concurrent.Task;
 
 
-import main.java.gastromanager.service.AuthService;
+
+import main.java.gastromanager.client.AuthApiClient;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import main.java.gastromanager.Main;
@@ -29,8 +30,8 @@ public class RegisterController {
 	    String powtorzHaslo = polePowtorzHaslo.getText();
 	
 
-	    AuthService authService = new AuthService();
-	
+
+	    AuthApiClient authService = new AuthApiClient();
 	    
 	    Task<String> registerTask = new Task<>() {
 	
@@ -76,7 +77,8 @@ public class RegisterController {
 	        registerTask.getException().printStackTrace();
 	
 	        pokazAlert(
-	                "Wystąpił błąd podczas zapisu do bazy danych!",
+
+	        		"Nie udało się zarejestrować. Sprawdź połączenie z serwisem logowania!",
 	                Alert.AlertType.ERROR
 	        );
 	    });

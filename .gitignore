@@ -19,3 +19,43 @@
 
 # Pliki tymczasowe
 *.tmp
+
+
+# Eclipse
+.metadata/
+.settings/
+.classpath
+*.launch
+
+# Pliki kompilacji
+target/
+bin/
+build/
+
+# Dane poufne
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.jks
+
+# Logi
+*.log
+
+
+
+# Skompilowane pliki Javy
+*.class
+*.jar
+
+# Foldery kompilacji
+bin/
+target/
+build/
+
+bin/
+*.class
+target/
+build/
