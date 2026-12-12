@@ -48,6 +48,7 @@ public class SecurityConfig {
             )
 
             .authorizeHttpRequests(auth -> auth
+            		
 
                 // WEWNETRZNA OBSLUGA BLEDOW
                 .dispatcherTypeMatchers(
@@ -67,9 +68,15 @@ public class SecurityConfig {
                     "/api/menu",
                     "/api/menu/**"
                 ).hasRole("ADMIN")
+                
 
+                .requestMatchers("/api/admin/settings").hasRole("ADMIN")
+
+                
                 // WSZYSTKO INNE ZABLOKOWANE
                 .anyRequest().denyAll()
+                
+                
             )
 
             // WERYFIKACJA JWT

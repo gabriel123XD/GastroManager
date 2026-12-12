@@ -1,4 +1,3 @@
-
 package main.java.gastromanager;
 
 import java.io.IOException;

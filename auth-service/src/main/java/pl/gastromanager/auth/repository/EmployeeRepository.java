@@ -1,10 +1,13 @@
+
 package pl.gastromanager.auth.repository;
 
 import java.util.List;
 import java.util.Locale;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import pl.gastromanager.auth.enums.EmployeeRole;
 import pl.gastromanager.auth.model.Employee;
@@ -18,7 +21,13 @@ public class EmployeeRepository {
         this.jdbc = jdbc;
     }
 
-    // SPRAWDZANIE CZY EMAIL ISTNIEJE
+    public enum WynikUsuwania {
+        USUNIETY,
+        NIE_ISTNIEJE,
+        ADMIN_CHRONIONY,
+        POWIAZANE_DANE
+    }
+
     public boolean czyEmailIstnieje(String email) {
 
         String sql = """
@@ -36,7 +45,6 @@ public class EmployeeRepository {
         return liczba != null && liczba > 0;
     }
 
-    // DODAWANIE NOWEGO UZYTKOWNIKA
     public void dodajPracownika(
             String imie,
             String nazwisko,
@@ -60,7 +68,6 @@ public class EmployeeRepository {
         );
     }
 
-    // WYSZUKIWANIE UZYTKOWNIKA PO EMAILU
     public Employee znajdzPoEmail(String email) {
 
         String sql = """
@@ -88,7 +95,6 @@ public class EmployeeRepository {
         return wynik.isEmpty() ? null : wynik.get(0);
     }
 
-    // LISTA UZYTKOWNIKOW DLA ADMINISTRATORA
     public List<String[]> pobierzListeUzytkownikow() {
 
         String sql = """
@@ -108,7 +114,6 @@ public class EmployeeRepository {
         );
     }
 
-    // ZMIANA ROLI UZYTKOWNIKA
     public boolean zmienRoleUzytkownika(
             int id,
             EmployeeRole nowaRola) {
@@ -120,16 +125,66 @@ public class EmployeeRepository {
               AND ROLE <> 'ADMIN'
             """;
 
-        int zmienioneWiersze = jdbc.update(
+        return jdbc.update(
             sql,
             nowaRola.name(),
             id
-        );
-
-        return zmienioneWiersze == 1;
+        ) == 1;
     }
 
-    // NORMALIZACJA ADRESU EMAIL
+    // USUWANIE UZYTKOWNIKA
+    @Transactional
+    public WynikUsuwania usunUzytkownika(int id) {
+
+        List<String> role = jdbc.query(
+            "SELECT ROLE FROM APP_USERS WHERE ID = ?",
+            (rs, rowNum) -> rs.getString("ROLE"),
+            id
+        );
+
+        if (role.isEmpty()) {
+            return WynikUsuwania.NIE_ISTNIEJE;
+        }
+
+        if ("ADMIN".equalsIgnoreCase(role.get(0))) {
+            return WynikUsuwania.ADMIN_CHRONIONY;
+        }
+
+        // Nie usuwamy uzytkownikow z historia zamowien
+        Integer liczbaZamowien = jdbc.queryForObject(
+            "SELECT COUNT(*) FROM ORDERS WHERE USER_ID = ?",
+            Integer.class,
+            id
+        );
+
+        if (liczbaZamowien != null && liczbaZamowien > 0) {
+            return WynikUsuwania.POWIAZANE_DANE;
+        }
+
+        String sql = """
+            DELETE FROM APP_USERS
+            WHERE ID = ?
+              AND ROLE <> 'ADMIN'
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM ORDERS
+                  WHERE USER_ID = ?
+              )
+            """;
+
+        try {
+            int usuniete = jdbc.update(sql, id, id);
+
+            return usuniete == 1
+                ? WynikUsuwania.USUNIETY
+                : WynikUsuwania.POWIAZANE_DANE;
+
+        } catch (DataIntegrityViolationException e) {
+            // Inne powiazania w Oracle rowniez blokuja usuniecie
+            return WynikUsuwania.POWIAZANE_DANE;
+        }
+    }
+
     private String normalizujEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }

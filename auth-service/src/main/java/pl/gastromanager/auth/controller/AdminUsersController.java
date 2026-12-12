@@ -4,6 +4,9 @@ package pl.gastromanager.auth.controller;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -20,21 +23,15 @@ public class AdminUsersController {
         this.repository = repository;
     }
 
-    // DANE DO ZMIANY ROLI
-    public record ZmianaRoliRequest(
-            EmployeeRole rola
-    ) {}
+    public record ZmianaRoliRequest(EmployeeRole rola) {}
 
-    // LISTA WSZYSTKICH UZYTKOWNIKOW
-    // GET /api/admin/users
+    // LISTA UZYTKOWNIKOW
     @GetMapping
     public List<String[]> pobierzUzytkownikow() {
-
         return repository.pobierzListeUzytkownikow();
     }
 
-    // ZMIANA ROLI UZYTKOWNIKA
-    // PATCH /api/admin/users/{id}/rola
+    // ZMIANA ROLI
     @PatchMapping("/{id}/rola")
     public boolean zmienRole(
             @PathVariable int id,
@@ -51,5 +48,55 @@ public class AdminUsersController {
             id,
             request.rola()
         );
+    }
+
+    // USUWANIE UZYTKOWNIKA - TYLKO ADMIN
+    // DELETE /api/admin/users/{id}
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> usunUzytkownika(
+            @PathVariable int id,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        if (id <= 0) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Nieprawidlowe ID uzytkownika."
+            );
+        }
+
+        // Administrator nie moze usunac siebie
+        if (String.valueOf(id).equals(jwt.getSubject())) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Nie mozna usunac wlasnego konta."
+            );
+        }
+
+        EmployeeRepository.WynikUsuwania wynik =
+                repository.usunUzytkownika(id);
+
+        return switch (wynik) {
+
+            case USUNIETY ->
+                ResponseEntity.noContent().build();
+
+            case NIE_ISTNIEJE ->
+                throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Uzytkownik nie istnieje."
+                );
+
+            case ADMIN_CHRONIONY ->
+                throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Nie mozna usunac administratora."
+                );
+
+            case POWIAZANE_DANE ->
+                throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Konto ma powiazane dane lub zamowienia."
+                );
+        };
     }
 }

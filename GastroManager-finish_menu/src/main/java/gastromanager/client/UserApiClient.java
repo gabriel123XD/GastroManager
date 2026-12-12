@@ -28,7 +28,6 @@ public class UserApiClient {
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();
 
-    // TOKEN ZALOGOWANEGO UZYTKOWNIKA
     private String pobierzToken() throws IOException {
 
         String token = AuthSession.pobierzToken();
@@ -42,7 +41,6 @@ public class UserApiClient {
         return token;
     }
 
-    // OBSLUGA ODMOWY DOSTEPU
     private void sprawdzStatus(int status) throws IOException {
 
         if (status == 401) {
@@ -55,12 +53,12 @@ public class UserApiClient {
 
         if (status == 403) {
             throw new IOException(
-                "Brak uprawnien administratora."
+                "Brak uprawnien lub operacja jest zabroniona."
             );
         }
     }
 
-    // LISTA UZYTKOWNIKOW PRZEZ REST
+    // POBIERANIE UZYTKOWNIKOW
     public List<String[]> pobierzListeUzytkownikow()
             throws IOException, InterruptedException {
 
@@ -110,7 +108,7 @@ public class UserApiClient {
         return uzytkownicy;
     }
 
-    // ZMIANA ROLI PRZEZ REST
+    // ZMIANA ROLI
     public boolean zmienRoleUzytkownika(
             int id,
             EmployeeRole nowaRola)
@@ -153,6 +151,56 @@ public class UserApiClient {
 
         return Boolean.parseBoolean(
             response.body().trim()
+        );
+    }
+
+    // USUWANIE UZYTKOWNIKA PRZEZ AUTH-SERVICE
+    public boolean usunUzytkownika(int id)
+            throws IOException, InterruptedException {
+
+        if (id <= 0) {
+            throw new IOException(
+                "Nieprawidlowe ID uzytkownika."
+            );
+        }
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(API_URL + "/" + id))
+                .timeout(Duration.ofSeconds(15))
+                .header(
+                    "Authorization",
+                    "Bearer " + pobierzToken()
+                )
+                .DELETE()
+                .build();
+
+        HttpResponse<String> response = client.send(
+                request,
+                HttpResponse.BodyHandlers.ofString()
+        );
+
+        int status = response.statusCode();
+
+        if (status == 204) {
+            return true;
+        }
+
+        if (status == 404) {
+            return false;
+        }
+
+        if (status == 409) {
+            throw new IOException(
+                "Nie mozna usunac konta, poniewaz ma "
+                + "powiazane zamowienia lub inne dane."
+            );
+        }
+
+        sprawdzStatus(status);
+
+        throw new IOException(
+            "Nie udalo sie usunac uzytkownika. HTTP: "
+            + status
         );
     }
 }
