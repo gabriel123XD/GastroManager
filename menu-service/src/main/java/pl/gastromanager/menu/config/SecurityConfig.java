@@ -72,6 +72,12 @@ public class SecurityConfig {
 
                 .requestMatchers("/api/admin/settings").hasRole("ADMIN")
 
+
+				.requestMatchers(
+				    HttpMethod.GET,
+				    "/api/restaurant"
+				).permitAll()
+
                 
                 // WSZYSTKO INNE ZABLOKOWANE
                 .anyRequest().denyAll()

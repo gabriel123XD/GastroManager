@@ -158,6 +158,34 @@ public class LoginController {
 		        );
 		    }
 		}
+		
+
+		case CHEF -> {
+		    try {
+		        FXMLLoader loader = new FXMLLoader(
+		            getClass().getResource(
+		                "/main/resources/gastromanager/view/chef_panel.fxml"
+		            )
+		        );
+		
+		        Parent root = loader.load();
+		
+		        Stage stage = (Stage) userText.getScene().getWindow();
+		
+		        stage.setScene(new Scene(root));
+		        stage.setTitle("GastroManager - Panel kucharza");
+		        stage.setMaximized(true);
+		        stage.show();
+		
+		    } catch (IOException ex) {
+		        ex.printStackTrace();
+		
+		        pokazAlertBlad(
+		            "Błąd",
+		            "Nie udało się otworzyć panelu kucharza!"
+		        );
+		    }
+		}
 
 	
 	    default -> {

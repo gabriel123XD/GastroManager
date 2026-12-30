@@ -23,83 +23,132 @@
                      -fx-border-color: #30343D;
                      -fx-border-width: 0 0 1 0;">
 
-            <Label text="GastroManager"
-                   style="-fx-text-fill: white;
-                          -fx-font-size: 25px;
-                          -fx-font-weight: bold;"/>
+            <Label
+                fx:id="restaurantHeaderName"
+                text="GastroManager"
+                style="-fx-text-fill: white;
+                       -fx-font-size: 25px;
+                       -fx-font-weight: bold;"/>
 
             <Region HBox.hgrow="ALWAYS"/>
 
-            <Label text="PANEL KLIENTA"
-                   style="-fx-text-fill: #EF4444;
-                          -fx-font-size: 13px;
-                          -fx-font-weight: bold;"/>
+            <Label
+                text="PANEL KLIENTA"
+                style="-fx-text-fill: #EF4444;
+                       -fx-font-size: 13px;
+                       -fx-font-weight: bold;"/>
 
-		
-			<Button text="WYLOGUJ"
-			        onAction="#wyloguj"
-			        prefWidth="110"
-			        prefHeight="36"
-			        style="-fx-background-color: #292D37;
-			               -fx-background-radius: 8;
-			               -fx-text-fill: white;
-			               -fx-font-size: 12px;
-			               -fx-font-weight: bold;
-			               -fx-cursor: hand;"/>
+            <Button
+                text="WYLOGUJ"
+                onAction="#wyloguj"
+                prefWidth="110"
+                prefHeight="36"
+                style="-fx-background-color: #292D37;
+                       -fx-background-radius: 8;
+                       -fx-text-fill: white;
+                       -fx-font-size: 12px;
+                       -fx-font-weight: bold;
+                       -fx-cursor: hand;"/>
 
         </HBox>
     </top>
 
     <!-- EKRAN GLOWNY KLIENTA -->
     <center>
-        <VBox fx:id="homePanel"
-              alignment="CENTER"
-              spacing="23"
-              style="-fx-background-color: #0D0F14;
-                     -fx-padding: 45;">
+        <VBox
+            fx:id="homePanel"
+            alignment="CENTER"
+            spacing="23"
+            style="-fx-background-color: #0D0F14;
+                   -fx-padding: 45;">
 
-            <Label text="GASTROMANAGER"
-                   style="-fx-text-fill: #EF4444;
-                          -fx-font-size: 15px;
-                          -fx-font-weight: bold;"/>
+            <Label
+                fx:id="restaurantHeroName"
+                text="GASTROMANAGER"
+                wrapText="true"
+                style="-fx-text-fill: #EF4444;
+                       -fx-font-size: 15px;
+                       -fx-font-weight: bold;"/>
 
-            <Label text="Masz ochotę na coś dobrego?"
-                   wrapText="true"
-                   style="-fx-text-fill: white;
-                          -fx-font-size: 34px;
-                          -fx-font-weight: bold;"/>
+            <Label
+                text="Masz ochotę na coś dobrego?"
+                wrapText="true"
+                style="-fx-text-fill: white;
+                       -fx-font-size: 34px;
+                       -fx-font-weight: bold;"/>
 
-            <Label text="Wybierz swoje ulubione dania z naszego menu."
-                   style="-fx-text-fill: #9CA3AF;
-                          -fx-font-size: 16px;"/>
+            <Label
+                text="Wybierz swoje ulubione dania z naszego menu."
+                wrapText="true"
+                style="-fx-text-fill: #9CA3AF;
+                       -fx-font-size: 16px;"/>
 
             <Region prefHeight="15"/>
 
-            <Button text="PRZEGLĄDAJ MENU"
-                    onAction="#pokazMenu"
-                    prefWidth="300"
-                    prefHeight="55"
-                    style="-fx-background-color: #DC2626;
-                           -fx-background-radius: 10;
-                           -fx-text-fill: white;
-                           -fx-font-size: 16px;
-                           -fx-font-weight: bold;
-                           -fx-cursor: hand;"/>
+            <Button
+                text="PRZEGLĄDAJ MENU"
+                onAction="#pokazMenu"
+                prefWidth="300"
+                prefHeight="55"
+                style="-fx-background-color: #DC2626;
+                       -fx-background-radius: 10;
+                       -fx-text-fill: white;
+                       -fx-font-size: 16px;
+                       -fx-font-weight: bold;
+                       -fx-cursor: hand;"/>
 
-            <Button text="MOJE ZAMÓWIENIA"
-                    prefWidth="300"
-                    prefHeight="55"
-					onAction="#pokazMojeZamowienia"
-                    style="-fx-background-color: #292D37;
-                           -fx-background-radius: 10;
-                           -fx-text-fill: white;
-                           -fx-font-size: 15px;"/>
+            <Button
+                text="MOJE ZAMÓWIENIA"
+                onAction="#pokazMojeZamowienia"
+                prefWidth="300"
+                prefHeight="55"
+                style="-fx-background-color: #292D37;
+                       -fx-background-radius: 10;
+                       -fx-text-fill: white;
+                       -fx-font-size: 15px;
+                       -fx-cursor: hand;"/>
 
-            <Label text="Świeże jedzenie. Dobry smak."
-                   style="-fx-text-fill: #6B7280;
-                          -fx-font-size: 13px;"/>
+            <Label
+                text="Świeże jedzenie. Dobry smak."
+                style="-fx-text-fill: #6B7280;
+                       -fx-font-size: 13px;"/>
 
         </VBox>
     </center>
+
+    <!-- STOPKA Z DANYMI RESTAURACJI -->
+    <bottom>
+        <VBox
+            alignment="CENTER"
+            spacing="6"
+            style="-fx-background-color: #171A22;
+                   -fx-padding: 18 30;
+                   -fx-border-color: #30343D;
+                   -fx-border-width: 1 0 0 0;">
+
+            <Label
+                fx:id="footerRestaurantName"
+                text="GastroManager"
+                style="-fx-text-fill: white;
+                       -fx-font-size: 15px;
+                       -fx-font-weight: bold;"/>
+
+            <Label
+                fx:id="footerContact"
+                text=""
+                wrapText="true"
+                style="-fx-text-fill: #9CA3AF;
+                       -fx-font-size: 12px;"/>
+
+            <Label
+                fx:id="footerDescription"
+                text=""
+                wrapText="true"
+                maxWidth="850"
+                style="-fx-text-fill: #6B7280;
+                       -fx-font-size: 12px;"/>
+
+        </VBox>
+    </bottom>
 
 </BorderPane>
