@@ -2,6 +2,7 @@
 package main.java.gastromanager.controller;
 
 import java.math.BigDecimal;
+
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
@@ -30,7 +31,7 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 import main.java.gastromanager.session.AuthSession;
 import main.java.gastromanager.client.OrderApiClient;
-
+import main.java.gastromanager.client.SettingsApiClient;
 import main.java.gastromanager.enums.OrderStatus;
 public class CustomerController {
 
@@ -39,7 +40,102 @@ public class CustomerController {
 
     @FXML
     private VBox homePanel;
+    
+	@FXML
+	private Label restaurantHeaderName;
+	
+	@FXML
+	private Label restaurantHeroName;
+	
+	@FXML
+	private Label footerRestaurantName;
+	
+	@FXML
+	private Label footerContact;
+	
+	@FXML
+	private Label footerDescription;
+	
+	// WYWOLYWANE PO WCZYTANIU WIDOKU
+	@FXML
+	private void initialize() {
+	    wczytajDaneRestauracji();
+	}
+	
+	private void wczytajDaneRestauracji() {
+	
+	    Task<SettingsApiClient.Ustawienia> zadanie =
+	            new Task<>() {
+	
+	        @Override
+	        protected SettingsApiClient.Ustawienia call()
+	                throws Exception {
+	            return new SettingsApiClient()
+	                    .pobierzPubliczneDane();
+	        }
+	    };
+	
+	    zadanie.setOnSucceeded(e -> {
+	
+	        SettingsApiClient.Ustawienia dane =
+	                zadanie.getValue();
+	
+	        String nazwa = dane.nazwa();
+	
+	        if (nazwa == null || nazwa.isBlank()) {
+	            nazwa = "GastroManager";
+	        }
+	
+	        restaurantHeaderName.setText(nazwa);
+	        restaurantHeroName.setText(nazwa.toUpperCase(
+	            java.util.Locale.forLanguageTag("pl-PL")
+	        ));
+	
+	        footerRestaurantName.setText(nazwa);
+	
+	        String adres = dane.adres() == null
+	                ? "" : dane.adres().trim();
+	
+	        String telefon = dane.telefon() == null
+	                ? "" : dane.telefon().trim();
+	
+	        String kontakt = String.join(
+	            "  •  ",
+	            java.util.stream.Stream.of(adres, telefon)
+	                .filter(s -> !s.isBlank())
+	                .toList()
+	        );
+	
+	        footerContact.setText(kontakt);
+	        footerContact.setVisible(!kontakt.isBlank());
+	        footerContact.setManaged(!kontakt.isBlank());
+	
+	        String opis = dane.opis() == null
+	                ? "" : dane.opis().trim();
+	
+	        footerDescription.setText(opis);
+	        footerDescription.setVisible(!opis.isBlank());
+	        footerDescription.setManaged(!opis.isBlank());
+	
+	        if (customerRoot.getScene() != null
+	                && customerRoot.getScene().getWindow()
+	                        instanceof javafx.stage.Stage stage) {
+	
+	            stage.setTitle(nazwa + " - Panel klienta");
+	        }
+	    });
+	
+	    zadanie.setOnFailed(e -> {
+	        // Zachowujemy nazwe z FXML jako awaryjna.
+	        zadanie.getException().printStackTrace();
+	    });
+	
+	    Thread watek = new Thread(zadanie);
+	    watek.setDaemon(true);
+	    watek.start();
+	}
 
+    
     private int liczbaProduktow = 0;
     private BigDecimal sumaKoszyka = BigDecimal.ZERO;
     private Map<Integer, Integer> koszykProdukty = new HashMap<>();
@@ -655,7 +751,7 @@ private void pokazMojeZamowienia() {
 
 
 @FXML
-private void wyloguj() {
+public void wyloguj() {
 
     try {
         FXMLLoader loader = new FXMLLoader(

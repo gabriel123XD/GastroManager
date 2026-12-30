@@ -16,11 +16,9 @@ public class RestaurantSettingsController {
 
     public RestaurantSettingsController(
             RestaurantSettingsRepository repository) {
-
         this.repository = repository;
     }
 
-    // GET /api/admin/settings
     @GetMapping
     public Ustawienia pobierzUstawienia() {
 
@@ -36,20 +34,17 @@ public class RestaurantSettingsController {
         return dane;
     }
 
-    // PUT /api/admin/settings
     @PutMapping
     public ResponseEntity<Void> zapiszUstawienia(
             @RequestBody Ustawienia dane) {
 
-        if (dane.nazwa() == null
+        if (dane == null
+                || dane.nazwa() == null
                 || dane.nazwa().isBlank()
                 || dane.nazwa().trim().length() > 100
                 || zaDlugi(dane.adres(), 255)
                 || zaDlugi(dane.telefon(), 30)
-                || zaDlugi(dane.opis(), 500)
-                || dane.czasPrzygotowaniaMin() == null
-                || dane.czasPrzygotowaniaMin() < 1
-                || dane.czasPrzygotowaniaMin() > 240) {
+                || zaDlugi(dane.opis(), 500)) {
 
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
@@ -57,21 +52,17 @@ public class RestaurantSettingsController {
             );
         }
 
-        Ustawienia poprawneDane = new Ustawienia(
+        Ustawienia poprawne = new Ustawienia(
             dane.nazwa().trim(),
             oczysc(dane.adres()),
             oczysc(dane.telefon()),
-            oczysc(dane.opis()),
-            dane.czasPrzygotowaniaMin()
+            oczysc(dane.opis())
         );
 
-        boolean zapisano =
-                repository.zapiszUstawienia(poprawneDane);
-
-        if (!zapisano) {
+        if (!repository.zapiszUstawienia(poprawne)) {
             throw new ResponseStatusException(
                 HttpStatus.NOT_FOUND,
-                "Nie znaleziono ustawien do aktualizacji."
+                "Nie znaleziono ustawien restauracji."
             );
         }
 
@@ -79,15 +70,11 @@ public class RestaurantSettingsController {
     }
 
     private boolean zaDlugi(String tekst, int limit) {
-        return tekst != null
-                && tekst.trim().length() > limit;
+        return tekst != null && tekst.trim().length() > limit;
     }
 
     private String oczysc(String tekst) {
-        if (tekst == null || tekst.isBlank()) {
-            return null;
-        }
-
-        return tekst.trim();
+        return tekst == null || tekst.isBlank()
+                ? null : tekst.trim();
     }
 }

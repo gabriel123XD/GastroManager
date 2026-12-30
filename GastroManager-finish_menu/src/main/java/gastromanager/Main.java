@@ -17,10 +17,6 @@ public class Main extends Application {
 
         stage = primaryStage;
 
-        // Aplikacja JavaFX nie laczy sie juz
-        // bezposrednio z baza danych Oracle.
-        // Dane pobieramy przez mikroserwisy REST API.
-
         stage.setTitle("GastroManager");
         stage.setWidth(900);
         stage.setHeight(650);

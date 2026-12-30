@@ -60,7 +60,17 @@ public class SecurityConfig {
                     HttpMethod.GET,
                     "/api/orders/my"
                 ).hasRole("CUSTOMER")
-
+                //statystyki
+                .requestMatchers(
+                	    HttpMethod.GET,
+                	    "/api/admin/reports/sales"
+                	).hasRole("ADMIN")
+                //kucharz
+				.requestMatchers(
+				    "/api/chef/orders",
+				    "/api/chef/orders/**"
+				).hasRole("CHEF")
+                
                 .anyRequest().denyAll()
             )
 
